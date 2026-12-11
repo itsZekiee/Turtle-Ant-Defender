@@ -1,0 +1,11 @@
+# Synthetic vulnerable config fixture for Phase 2 tests.
+DEBUG: true
+jwt_secret: "super-insecure-static-signing-key-9988"
+api_key: "demo_internal_service_key_1234567890"
+cors:
+  allow_origin: "*"
+  allow_credentials: true
+nginx:
+  ssl_protocols: TLSv1 TLSv1.1 TLSv1.2
+storage:
+  acl = "public-read-write"

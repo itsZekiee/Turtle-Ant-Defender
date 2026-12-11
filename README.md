@@ -142,6 +142,10 @@ Runs registered defensive analyzers against an authorized local directory (and o
 | `--out-json` | `reports/turtle-ant-report.json` | Output path for JSON report |
 | `--out-md` | `reports/turtle-ant-report.md` | Output path for Markdown report |
 | `--out-candidates` | `reports/verification_candidates.json` | Output path for safe verification candidates |
+| `--analyzers` | `all` | Comma-separated built-in analyzers: `all`, `static-ast`, `secrets-scanner`, `config-audit`, `supply-chain` |
+| `--enable-external` | `false` | Also invoke installed optional open-source engines (`semgrep`, `gitleaks`, `osv-scanner`) |
+| `--semgrep-rules` | `rules/semgrep` | Path to defensive Semgrep rules directory (used with `--enable-external`) |
+| `--gitleaks-config` | `rules/gitleaks/gitleaks.toml` | Path to Gitleaks config file (used with `--enable-external`) |
 | `--fail-on` | *(empty)* | Fail with exit code `3` if any **open** finding meets or exceeds severity: `CRITICAL`, `HIGH`, `MEDIUM`, `LOW`, or `INFO` |
 
 **Examples:**
@@ -149,6 +153,12 @@ Runs registered defensive analyzers against an authorized local directory (and o
 ```powershell
 # Basic static scan of a repository
 .\cli\bin\turtle-ant.exe scan --target . --name "my-service"
+
+# Scan using specific built-in analyzers + optional installed open-source engines
+.\cli\bin\turtle-ant.exe scan `
+  --target . `
+  --analyzers static-ast,secrets-scanner,config-audit,supply-chain `
+  --enable-external
 
 # Scan with exclusions, baseline file, and CI failure threshold
 .\cli\bin\turtle-ant.exe scan `
@@ -342,8 +352,8 @@ node -e "JSON.parse(require('fs').readFileSync('schemas/finding.schema.json','ut
 ### Phased Build Plan
 
 - **Phase 1 (Complete):** Repo bootstrap, `finding.schema.json`, Go CLI skeleton + 10-category sample report generator, TypeScript/React Web UI skeleton, starter Semgrep/Gitleaks rules, and documentation.
-- **Phase 2 (Next):** Static AST, secrets, config, and supply-chain analyzers (Categories 1–5 & 9–10) + Semgrep/Gitleaks/OSV adapters + fixture tests.
-- **Phase 3:** Safe runtime HTTP/header/cookie/SSRF/rate-limit probes, workflow/concurrency test helpers, reachability & deduplication triage, and `verification_candidates.json` automation.
+- **Phase 2 (Complete):** Built-in static code (`static-ast`), secrets (`secrets-scanner` with mandatory redaction), config (`config-audit`), and supply-chain/CI (`supply-chain`) analyzers covering Categories 1–5 & 9–10, optional Semgrep/Gitleaks/OSV-Scanner adapters, expanded Semgrep rules, and fixture test suite.
+- **Phase 3 (Next):** Safe runtime HTTP/header/cookie/SSRF/rate-limit probes, workflow/concurrency test helpers, reachability & deduplication triage, and `verification_candidates.json` automation.
 - **Phase 4:** Web UI polish, sample GitHub Actions CI workflow, generated release sample artifacts, and final documentation.
 
 For architecture diagrams and security boundaries, see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/DEFENSIVE_SCOPE.md](docs/DEFENSIVE_SCOPE.md).

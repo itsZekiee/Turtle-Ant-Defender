@@ -1,4 +1,28 @@
 rules:
+  - id: tad-cat1-express-trust-client-role
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: "Client-supplied role or admin flag read from request body. Derive roles strictly from verified server-side session claims."
+    pattern-either:
+      - pattern: $REQ.body.isAdmin
+      - pattern: $REQ.body.role
+    metadata:
+      category_rank: 1
+      cwe: ["CWE-602", "CWE-915"]
+      owasp: ["A01:2021-Broken Access Control"]
+      defensive_only: true
+
+  - id: tad-cat2-express-wildcard-cors
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: "Permissive wildcard CORS configuration detected. Restrict CORS to an explicit origin allowlist."
+    pattern: cors({ ..., origin: "*", ... })
+    metadata:
+      category_rank: 2
+      cwe: ["CWE-942"]
+      owasp: ["A05:2021-Security Misconfiguration"]
+      defensive_only: true
+
   - id: tad-cat3-js-innerhtml-sink
     languages: [javascript, typescript]
     severity: WARNING
@@ -8,6 +32,31 @@ rules:
       category_rank: 3
       cwe: ["CWE-79"]
       owasp: ["A03:2021-Injection"]
+      defensive_only: true
+
+  - id: tad-cat3-py-subprocess-shell
+    languages: [python]
+    severity: ERROR
+    message: "subprocess invoked with shell=True. Pass an argument list with shell=False to prevent command injection."
+    pattern-either:
+      - pattern: subprocess.run(..., shell=True, ...)
+      - pattern: subprocess.Popen(..., shell=True, ...)
+      - pattern: subprocess.call(..., shell=True, ...)
+    metadata:
+      category_rank: 3
+      cwe: ["CWE-78"]
+      owasp: ["A03:2021-Injection"]
+      defensive_only: true
+
+  - id: tad-cat5-js-jwt-decode-unverified
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: "jwt.decode() does not verify token signatures. Use jwt.verify() with an explicit algorithm allowlist."
+    pattern: jwt.decode($TOKEN, ...)
+    metadata:
+      category_rank: 5
+      cwe: ["CWE-347"]
+      owasp: ["A07:2021-Identification and Authentication Failures"]
       defensive_only: true
 
   - id: tad-cat9-node-weak-hash
@@ -21,4 +70,29 @@ rules:
       category_rank: 9
       cwe: ["CWE-328", "CWE-916"]
       owasp: ["A02:2021-Cryptographic Failures"]
+      defensive_only: true
+
+  - id: tad-cat9-go-tls-insecure-skip-verify
+    languages: [go]
+    severity: ERROR
+    message: "TLS InsecureSkipVerify is enabled, disabling certificate validation."
+    pattern: |
+      &tls.Config{..., InsecureSkipVerify: true, ...}
+    metadata:
+      category_rank: 9
+      cwe: ["CWE-295"]
+      owasp: ["A02:2021-Cryptographic Failures"]
+      defensive_only: true
+
+  - id: tad-cat10-py-unsafe-deserialization
+    languages: [python]
+    severity: ERROR
+    message: "Unsafe deserialization via pickle.loads() or yaml.load(). Use JSON or yaml.safe_load()."
+    pattern-either:
+      - pattern: pickle.loads($DATA)
+      - pattern: yaml.load($DATA)
+    metadata:
+      category_rank: 10
+      cwe: ["CWE-502"]
+      owasp: ["A08:2021-Software and Data Integrity Failures"]
       defensive_only: true

@@ -11,6 +11,11 @@ import (
 	"strings"
 	"time"
 
+	"github.com/itsZekiee/Turtle-Ant-Defender/cli/internal/analyzers/configaudit"
+	"github.com/itsZekiee/Turtle-Ant-Defender/cli/internal/analyzers/external"
+	"github.com/itsZekiee/Turtle-Ant-Defender/cli/internal/analyzers/secrets"
+	"github.com/itsZekiee/Turtle-Ant-Defender/cli/internal/analyzers/static"
+	"github.com/itsZekiee/Turtle-Ant-Defender/cli/internal/analyzers/supplychain"
 	"github.com/itsZekiee/Turtle-Ant-Defender/cli/internal/engine"
 	"github.com/itsZekiee/Turtle-Ant-Defender/cli/internal/model"
 	"github.com/itsZekiee/Turtle-Ant-Defender/cli/internal/report"
@@ -101,6 +106,10 @@ func runScan(args []string) int {
 	outJSON := fs.String("out-json", "reports/turtle-ant-report.json", "Output path for JSON report")
 	outMD := fs.String("out-md", "reports/turtle-ant-report.md", "Output path for Markdown report")
 	outCandidates := fs.String("out-candidates", "reports/verification_candidates.json", "Output path for verification_candidates.json")
+	analyzersFlag := fs.String("analyzers", "all", "Comma-separated built-in analyzers to run: all, static-ast, secrets-scanner, config-audit, supply-chain")
+	enableExternal := fs.Bool("enable-external", false, "Also invoke installed optional open-source engines (semgrep, gitleaks, osv-scanner)")
+	semgrepRules := fs.String("semgrep-rules", "rules/semgrep", "Path to Semgrep defensive rules directory when --enable-external is set")
+	gitleaksConfig := fs.String("gitleaks-config", "rules/gitleaks/gitleaks.toml", "Path to Gitleaks config file when --enable-external is set")
 	failOn := fs.String("fail-on", "", "Exit with code 3 if open findings meet or exceed severity (CRITICAL, HIGH, MEDIUM, LOW, INFO)")
 	if err := fs.Parse(args); err != nil {
 		return 2
@@ -125,7 +134,25 @@ func runScan(args []string) int {
 	}
 
 	orch := engine.NewOrchestrator()
-	// Phase 2 & 3 analyzers register here (static AST, secrets, config, supply-chain, runtime probes).
+	selected := makeSet(splitCSV(*analyzersFlag))
+	useAll := len(selected) == 0 || selected["all"]
+	if useAll || selected["static-ast"] {
+		orch.Register(static.New())
+	}
+	if useAll || selected["secrets-scanner"] {
+		orch.Register(secrets.New())
+	}
+	if useAll || selected["config-audit"] {
+		orch.Register(configaudit.New())
+	}
+	if useAll || selected["supply-chain"] {
+		orch.Register(supplychain.New())
+	}
+	if *enableExternal {
+		orch.Register(external.NewSemgrep(*semgrepRules))
+		orch.Register(external.NewGitleaks(*gitleaksConfig))
+		orch.Register(external.NewOSV())
+	}
 
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	defer cancel()
@@ -243,6 +270,14 @@ func splitCSV(raw string) []string {
 		if trimmed := strings.TrimSpace(p); trimmed != "" {
 			out = append(out, trimmed)
 		}
+	}
+	return out
+}
+
+func makeSet(items []string) map[string]bool {
+	out := make(map[string]bool, len(items))
+	for _, item := range items {
+		out[strings.ToLower(strings.TrimSpace(item))] = true
 	}
 	return out
 }
