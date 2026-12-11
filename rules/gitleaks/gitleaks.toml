@@ -1,0 +1,15 @@
+title = "Turtle Ant - Defender Gitleaks Configuration"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Ignore synthetic redacted sample fixtures and documentation examples"
+paths = [
+  '''docs/samples/.*''',
+  '''\.env\.example$'''
+]
+regexes = [
+  '''sk_live_REDACTED_[0-9]+''',
+  '''REPLACE_WITH_.*'''
+]

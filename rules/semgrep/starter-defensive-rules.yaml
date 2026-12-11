@@ -1,0 +1,24 @@
+rules:
+  - id: tad-cat3-js-innerhtml-sink
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: "Potential DOM XSS sink via innerHTML assignment. Prefer textContent or sanitized rendering."
+    pattern: $EL.innerHTML = $VAL
+    metadata:
+      category_rank: 3
+      cwe: ["CWE-79"]
+      owasp: ["A03:2021-Injection"]
+      defensive_only: true
+
+  - id: tad-cat9-node-weak-hash
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: "Weak hash algorithm (MD5/SHA-1) detected. Use Argon2id/bcrypt for passwords and SHA-256+ for integrity."
+    pattern-either:
+      - pattern: crypto.createHash("md5")
+      - pattern: crypto.createHash("sha1")
+    metadata:
+      category_rank: 9
+      cwe: ["CWE-328", "CWE-916"]
+      owasp: ["A02:2021-Cryptographic Failures"]
+      defensive_only: true

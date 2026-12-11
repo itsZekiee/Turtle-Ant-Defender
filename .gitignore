@@ -1,0 +1,57 @@
+# Secrets, credentials & environment files (NEVER commit)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+*credentials*.json
+*secret*.json
+*service-account*.json
+.npmrc
+.pypirc
+id_rsa
+id_ed25519
+
+# Generated scan reports & local diagnostic artifacts
+reports/*
+!reports/.gitkeep
+!docs/samples/
+*.sarif
+verification_candidates.json
+turtle-ant-report.json
+turtle-ant-report.md
+.turtle-ant-baseline.local.json
+
+# Go build & test artifacts
+cli/bin/
+cli/turtle-ant
+cli/turtle-ant.exe
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+coverage.txt
+
+# Node / Web UI
+web/node_modules/
+web/dist/
+web/.vite/
+web/coverage/
+npm-debug.log*
+pnpm-debug.log*
+yarn-debug.log*
+
+# IDEs & OS files
+.idea/
+.vscode/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
