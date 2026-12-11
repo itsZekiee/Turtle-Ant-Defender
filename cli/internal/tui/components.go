@@ -389,12 +389,13 @@ func (p *Printer) RenderCategoryMatrix(r model.Report, isSample bool) {
 	)
 	fmt.Fprintln(p.out, p.fg(ColorTable, mid))
 
+	hasRuntime := strings.TrimSpace(r.Target.BaseURL) != "" || r.Tool.Mode == "defensive-hybrid"
 	wall := p.fg(ColorTable, "│")
 	for rank := 1; rank <= 10; rank++ {
 		rankStr := fmt.Sprintf("%2d", rank)
 		catName := TruncatePlain(model.CategoryName(rank), colCat)
-		modeLabel, modeColor := categoryMode(rank, isSample)
-		statusText := p.formatCategoryStatus(rank, openCounts[rank], supprCounts[rank], maxSev[rank], isSample)
+		modeLabel, modeColor := categoryMode(rank, isSample, hasRuntime)
+		statusText := p.formatCategoryStatus(openCounts[rank], supprCounts[rank], maxSev[rank])
 
 		fmt.Fprintf(p.out, "%s %s %s %s %s %s %s %s %s\n",
 			wall, p.fg(ColorCyanLight, PadRight(rankStr, colRank)),
@@ -415,28 +416,33 @@ func (p *Printer) RenderCategoryMatrix(r model.Report, isSample bool) {
 	fmt.Fprintln(p.out)
 }
 
-func categoryMode(rank int, isSample bool) (string, RGB) {
+func categoryMode(rank int, isSample bool, hasRuntime bool) (string, RGB) {
 	if isSample {
 		return "Sample", ColorCyan
 	}
 	switch rank {
+	case 2, 5, 9, 10:
+		if hasRuntime {
+			return "Hybrid", ColorCyan
+		}
+		return "Core", ColorText
 	case 6, 7, 8:
-		return "Runtime", ColorAmber
+		if hasRuntime {
+			return "Hybrid", ColorCyan
+		}
+		return "Workflow", ColorAmber
 	default:
 		return "Core", ColorText
 	}
 }
 
-func (p *Printer) formatCategoryStatus(rank, open, suppressed int, topSev model.Severity, isSample bool) string {
+func (p *Printer) formatCategoryStatus(open, suppressed int, topSev model.Severity) string {
 	if open > 0 {
 		label := fmt.Sprintf("● %s (%d)", topSev, open)
 		return p.fgBold(severityRGB(topSev), label)
 	}
 	if suppressed > 0 {
 		return p.fg(ColorCyan, fmt.Sprintf("✓ Baselined (%d)", suppressed))
-	}
-	if !isSample && (rank == 6 || rank == 7 || rank == 8) {
-		return p.fg(ColorMuted, "◦ Runtime Phase")
 	}
 	return p.fg(ColorEmerald, "• Clean")
 }
@@ -557,6 +563,7 @@ func (p *Printer) RenderHelpPanels() {
 
 	quickRows := []KVRow{
 		{Label: "Local Audit:", Value: "turtle-ant scan --target . --name my-service", ValueColor: &ColorCyanLight},
+		{Label: "Hybrid Runtime:", Value: "turtle-ant scan --target . --url http://127.0.0.1:3000", ValueColor: &ColorCyanLight},
 		{Label: "Git Repo Audit:", Value: "turtle-ant scan https://github.com/owner/repo", ValueColor: &ColorCyanLight},
 		{Label: "CI Quality Gate:", Value: "turtle-ant scan --target . --fail-on HIGH", ValueColor: &ColorCyanLight},
 		{Label: "Sample Tour:", Value: "turtle-ant sample && turtle-ant serve", ValueColor: &ColorCyanLight},
@@ -577,7 +584,7 @@ func (p *Printer) RenderVersionProfile() {
 		{Label: "Agent Name:", Value: model.ToolName, ValueColor: &ColorWhite, BoldValue: true},
 		{Label: "Agent Version:", Value: model.ToolVersion, ValueColor: &ColorCyanLight, BoldValue: true},
 		{Label: "Report Schema:", Value: "v" + model.SchemaVersion + " (JSON Schema Draft 2020-12)", ValueColor: &ColorText},
-		{Label: "Built-in Engines:", Value: "static-ast, secrets-scanner, config-audit, supply-chain", ValueColor: &ColorText},
+		{Label: "Built-in Engines:", Value: "static-ast, secrets-scanner, config-audit, supply-chain, workflow-audit, runtime-http", ValueColor: &ColorText},
 		{Label: "External Adapters:", Value: "semgrep, gitleaks, osv-scanner (opt-in via --enable-external)", ValueColor: &ColorMuted},
 		{Label: "Guardrail Policy:", Value: "defensive-only · secret auto-redaction ON · --allow-host enforced", ValueColor: &ColorEmerald, BoldValue: true},
 	}

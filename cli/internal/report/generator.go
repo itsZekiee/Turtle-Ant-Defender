@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 
 	"github.com/itsZekiee/Turtle-Ant-Defender/cli/internal/model"
@@ -52,10 +53,7 @@ func BuildVerificationCandidates(r model.Report) model.VerificationCandidatesRep
 		if !f.Verification.CandidateForRuntimeCheck {
 			continue
 		}
-		targetHint := f.Location.Endpoint
-		if targetHint == "" {
-			targetHint = f.Location.File
-		}
+		targetHint := resolveTargetHint(r.Target.BaseURL, f)
 		candidates = append(candidates, model.VerificationCandidate{
 			FindingID:               f.ID,
 			Fingerprint:             f.Fingerprint,
@@ -63,16 +61,66 @@ func BuildVerificationCandidates(r model.Report) model.VerificationCandidatesRep
 			Severity:                f.Severity,
 			SafeCheckType:           f.Verification.SafeCheckType,
 			TargetHint:              targetHint,
-			NonDestructiveRationale: "Defensive verification check only; inspects headers, auth guards, or staging test fixtures without destructive or offensive payloads.",
+			NonDestructiveRationale: rationaleForCheckType(f.Verification.SafeCheckType),
 			Steps:                   f.Verification.Steps,
 		})
 	}
+
+	sort.Slice(candidates, func(i, j int) bool {
+		si := model.SeverityOrder(candidates[i].Severity)
+		sj := model.SeverityOrder(candidates[j].Severity)
+		if si != sj {
+			return si > sj
+		}
+		if candidates[i].CategoryRank != candidates[j].CategoryRank {
+			return candidates[i].CategoryRank < candidates[j].CategoryRank
+		}
+		return candidates[i].FindingID < candidates[j].FindingID
+	})
+
 	return model.VerificationCandidatesReport{
 		SchemaVersion: model.SchemaVersion,
 		ScanID:        r.ScanID,
 		GeneratedAt:   r.GeneratedAt,
 		DefensiveOnly: true,
 		Candidates:    candidates,
+	}
+}
+
+func resolveTargetHint(baseURL string, f model.Finding) string {
+	ep := strings.TrimSpace(f.Location.Endpoint)
+	if ep != "" {
+		if baseURL != "" && strings.HasPrefix(ep, "/") {
+			return strings.TrimRight(baseURL, "/") + ep
+		}
+		return ep
+	}
+	if f.Location.File != "" {
+		if f.Location.StartLine > 0 {
+			return fmt.Sprintf("%s:%d", f.Location.File, f.Location.StartLine)
+		}
+		return f.Location.File
+	}
+	if baseURL != "" {
+		return baseURL
+	}
+	return "(project-wide)"
+}
+
+func rationaleForCheckType(checkType string) string {
+	switch checkType {
+	case "http-header-inspect":
+		return "Passive read-only HTTP GET/OPTIONS inspection of response headers on an explicitly authorized target."
+	case "cookie-flag-inspect":
+		return "Passive inspection of Set-Cookie attributes (HttpOnly, Secure, SameSite) with cookie values redacted."
+	case "authz-matrix-test":
+		return "Controlled staging test using seeded test accounts to verify HTTP 401/403/409 access or workflow enforcement."
+	case "ssrf-allowlist-check":
+		return "Unit or staging allowlist check verifying private/loopback/metadata IPs are rejected prior to outbound dialing."
+	case "concurrency-harness":
+		return "Bounded (<=10 workers) idempotency test against a local/staging fixture verifying single-use atomicity."
+	default:
+		return "Defensive verification check only; inspects headers, auth guards, or staging test fixtures without destructive or offensive payloads."
 	}
 }
 

@@ -10,7 +10,7 @@ import (
 const (
 	SchemaVersion = "1.0.0"
 	ToolName      = "Turtle Ant - Defender"
-	ToolVersion   = "0.2.0-phase2"
+	ToolVersion   = "0.3.0-phase3"
 )
 
 type Severity string

@@ -178,7 +178,8 @@ Runs registered defensive analyzers against an authorized local directory or rem
 | `--out-json` | `reports/turtle-ant-report.json` | Output path for JSON report |
 | `--out-md` | `reports/turtle-ant-report.md` | Output path for Markdown report |
 | `--out-candidates` | `reports/verification_candidates.json` | Output path for safe verification candidates |
-| `--analyzers` | `all` | Comma-separated built-in analyzers: `all`, `static-ast`, `secrets-scanner`, `config-audit`, `supply-chain` |
+| `--analyzers` | `all` | Comma-separated built-in analyzers: `all`, `static-ast`, `secrets-scanner`, `config-audit`, `supply-chain`, `workflow-audit`, `runtime-http` |
+| `--probe-rate-limit` | `false` | Enable safe 3-request rate-limit header inspection when `--url` is provided |
 | `--enable-external` | `false` | Also invoke installed optional open-source engines (`semgrep`, `gitleaks`, `osv-scanner`) |
 | `--semgrep-rules` | `rules/semgrep` | Path to defensive Semgrep rules directory (used with `--enable-external`) |
 | `--gitleaks-config` | `rules/gitleaks/gitleaks.toml` | Path to Gitleaks config file (used with `--enable-external`) |
@@ -396,7 +397,7 @@ node -e "JSON.parse(require('fs').readFileSync('schemas/finding.schema.json','ut
 
 - **Phase 1 (Complete):** Repo bootstrap, `finding.schema.json`, Go CLI skeleton + 10-category sample report generator, TypeScript/React Web UI skeleton, starter Semgrep/Gitleaks rules, and documentation.
 - **Phase 2 (Complete):** Built-in static code (`static-ast`), secrets (`secrets-scanner` with mandatory redaction), config (`config-audit`), and supply-chain/CI (`supply-chain`) analyzers covering Categories 1–5 & 9–10, optional Semgrep/Gitleaks/OSV-Scanner adapters, expanded Semgrep rules, and fixture test suite.
-- **Phase 3 (Next):** Safe runtime HTTP/header/cookie/SSRF/rate-limit probes, workflow/concurrency test helpers, reachability & deduplication triage, and `verification_candidates.json` automation.
-- **Phase 4:** Web UI polish, sample GitHub Actions CI workflow, generated release sample artifacts, and final documentation.
+- **Phase 3 (Complete):** Workflow/SSRF/upload/audit/business-logic/concurrency analyzer (`workflow-audit`, Categories 6–8), safe runtime HTTP/header/CORS/cookie/debug-path/rate-limit probes (`runtime-http`), SSRF egress validator, bounded concurrency & workflow test helpers (`internal/verify`), reachability-prioritized deduplication & static-runtime correlation, and enriched `verification_candidates.json`.
+- **Phase 4 (Next):** Web UI polish, sample GitHub Actions CI workflow, generated release sample artifacts, and final documentation.
 
 For architecture diagrams and security boundaries, see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/DEFENSIVE_SCOPE.md](docs/DEFENSIVE_SCOPE.md).

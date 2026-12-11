@@ -97,7 +97,8 @@ func (o *Orchestrator) Run(ctx context.Context, opts RunOptions) (model.Report, 
 		rawFindings = append(rawFindings, found...)
 	}
 
-	deduped := DeduplicateAndNormalize(rawFindings, baseline)
+	correlated := CorrelateStaticAndRuntime(rawFindings)
+	deduped := DeduplicateAndNormalize(correlated, baseline)
 
 	scanID := opts.ScanID
 	if scanID == "" {
@@ -179,8 +180,10 @@ func DeduplicateAndNormalize(findings []model.Finding, baseline map[string]scope
 		}
 
 		if existing, exists := seen[f.Fingerprint]; exists {
-			// Prefer higher confidence or higher severity when two analyzers report the same fingerprint.
-			if model.SeverityOrder(f.Severity) > model.SeverityOrder(existing.Severity) {
+			// Prefer higher severity, then higher confidence, then richer reachability context.
+			fi, ei := model.SeverityOrder(f.Severity), model.SeverityOrder(existing.Severity)
+			if fi > ei || (fi == ei && confidenceRank(f.Confidence) > confidenceRank(existing.Confidence)) ||
+				(fi == ei && confidenceRank(f.Confidence) == confidenceRank(existing.Confidence) && ReachabilityRank(f.Reachability.State) > ReachabilityRank(existing.Reachability.State)) {
 				seen[f.Fingerprint] = f
 			}
 			continue
@@ -198,6 +201,14 @@ func DeduplicateAndNormalize(findings []model.Finding, baseline map[string]scope
 		sj := model.SeverityOrder(out[j].Severity)
 		if si != sj {
 			return si > sj
+		}
+		ri := ReachabilityRank(out[i].Reachability.State)
+		rj := ReachabilityRank(out[j].Reachability.State)
+		if ri != rj {
+			return ri > rj
+		}
+		if out[i].Reachability.AuthGuardDetected != out[j].Reachability.AuthGuardDetected {
+			return !out[i].Reachability.AuthGuardDetected
 		}
 		if out[i].CategoryRank != out[j].CategoryRank {
 			return out[i].CategoryRank < out[j].CategoryRank

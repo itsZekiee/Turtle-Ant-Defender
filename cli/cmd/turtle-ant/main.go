@@ -15,9 +15,11 @@ import (
 
 	"github.com/itsZekiee/Turtle-Ant-Defender/cli/internal/analyzers/configaudit"
 	"github.com/itsZekiee/Turtle-Ant-Defender/cli/internal/analyzers/external"
+	"github.com/itsZekiee/Turtle-Ant-Defender/cli/internal/analyzers/runtimehttp"
 	"github.com/itsZekiee/Turtle-Ant-Defender/cli/internal/analyzers/secrets"
 	"github.com/itsZekiee/Turtle-Ant-Defender/cli/internal/analyzers/static"
 	"github.com/itsZekiee/Turtle-Ant-Defender/cli/internal/analyzers/supplychain"
+	"github.com/itsZekiee/Turtle-Ant-Defender/cli/internal/analyzers/workflow"
 	"github.com/itsZekiee/Turtle-Ant-Defender/cli/internal/engine"
 	"github.com/itsZekiee/Turtle-Ant-Defender/cli/internal/model"
 	"github.com/itsZekiee/Turtle-Ant-Defender/cli/internal/report"
@@ -242,7 +244,8 @@ func runScanWithIO(args []string, out, errOut io.Writer, skipBanner bool) int {
 	outJSON := fs.String("out-json", "reports/turtle-ant-report.json", "Output path for JSON report")
 	outMD := fs.String("out-md", "reports/turtle-ant-report.md", "Output path for Markdown report")
 	outCandidates := fs.String("out-candidates", "reports/verification_candidates.json", "Output path for verification_candidates.json")
-	analyzersFlag := fs.String("analyzers", "all", "Comma-separated built-in analyzers to run: all, static-ast, secrets-scanner, config-audit, supply-chain")
+	analyzersFlag := fs.String("analyzers", "all", "Comma-separated built-in analyzers: all, static-ast, secrets-scanner, config-audit, supply-chain, workflow-audit, runtime-http")
+	probeRateLimit := fs.Bool("probe-rate-limit", false, "Enable safe 3-request rate-limit header inspection when --url is set")
 	enableExternal := fs.Bool("enable-external", false, "Also invoke installed optional open-source engines (semgrep, gitleaks, osv-scanner)")
 	semgrepRules := fs.String("semgrep-rules", "rules/semgrep", "Path to Semgrep defensive rules directory when --enable-external is set")
 	gitleaksConfig := fs.String("gitleaks-config", "rules/gitleaks/gitleaks.toml", "Path to Gitleaks config file when --enable-external is set")
@@ -328,10 +331,23 @@ func runScanWithIO(args []string, out, errOut io.Writer, skipBanner bool) int {
 	if useAll || selected["supply-chain"] {
 		orch.Register(supplychain.New())
 	}
+	if useAll || selected["workflow-audit"] {
+		orch.Register(workflow.New())
+	}
+	if (useAll && strings.TrimSpace(*baseURL) != "") || selected["runtime-http"] {
+		orch.Register(runtimehttp.New(runtimehttp.Options{
+			ProbeRateLimit: *probeRateLimit,
+		}))
+	}
 	if *enableExternal {
 		orch.Register(external.NewSemgrep(*semgrepRules))
 		orch.Register(external.NewGitleaks(*gitleaksConfig))
 		orch.Register(external.NewOSV())
+	}
+
+	scanMode := "defensive-static"
+	if strings.TrimSpace(*baseURL) != "" {
+		scanMode = "defensive-hybrid"
 	}
 
 	filesDiscovered := 0
@@ -342,7 +358,7 @@ func runScanWithIO(args []string, out, errOut io.Writer, skipBanner bool) int {
 		AuthorizedHosts: splitCSV(*allowHosts),
 		ExcludedPaths:   splitCSV(*exclude),
 		BaselinePath:    *baselinePath,
-		Mode:            "defensive-static",
+		Mode:            scanMode,
 		OnFilesDiscovered: func(count int) {
 			filesDiscovered = count
 		},
