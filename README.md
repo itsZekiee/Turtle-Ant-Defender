@@ -52,12 +52,40 @@ Every finding emitted by Turtle Ant - Defender is mapped to one of 10 priority-r
 
 ## Installation & Setup
 
-### 1. Clone the Repository
+### Quick Start in Windows Command Prompt (`cmd.exe`)
+
+**Option A — One-line installer (recommended, no Go required once a release is published):**
+```bat
+curl -fsSL https://raw.githubusercontent.com/itsZekiee/Turtle-Ant-Defender/main/scripts/install.cmd -o %TEMP%\install-turtle-ant.cmd && %TEMP%\install-turtle-ant.cmd
+```
+*(Downloads the latest Windows binary with SHA-256 verification into `%LOCALAPPDATA%\TurtleAnt\bin` and adds it to your User `PATH`. Automatically falls back to `go install` if Go is present and no release tag exists yet.)*
+
+**Option B — One-command install via Go (`Go 1.22+`):**
+```bat
+go install github.com/itsZekiee/Turtle-Ant-Defender/cli/cmd/turtle-ant@main
+```
+
+Once installed, open a new `C:\Windows\System32\cmd.exe` window anywhere and run:
+```bat
+:: Launch the interactive intro menu (use ↑/↓ arrow keys + Enter)
+turtle-ant
+
+:: Or scan any authorized Git repository directly by pasting its link
+turtle-ant https://github.com/owner/repo
+```
+
+> **Maintainers:** Push a tag (`git tag v0.2.0 && git push origin v0.2.0`) to trigger [.github/workflows/release.yml](.github/workflows/release.yml) and automatically publish prebuilt Windows/Linux/macOS binaries + `checksums.txt`.
+
+---
+
+### 1. Clone the Repository (Build From Source)
 
 ```bash
 git clone https://github.com/itsZekiee/Turtle-Ant-Defender.git
 cd Turtle-Ant-Defender
 ```
+
+In Windows `cmd.exe`, you can immediately run `turtle-ant` in the repo root — [turtle-ant.cmd](turtle-ant.cmd) automatically compiles `cli\bin\turtle-ant.exe` on first run.
 
 ### 2. Build the Go CLI
 
@@ -127,14 +155,22 @@ go run ./cmd/turtle-ant sample `
 
 ---
 
+### `turtle-ant` (Interactive Launcher)
+
+Running `turtle-ant` with no arguments opens the startup banner and an interactive `↑`/`↓` + `Enter` command selector (`scan`, `sample`, `serve`, `help`, `version`, `exit`). Selecting `scan` lets you paste either a local path or a Git repository link (`https://...` or `git@...`).
+
+---
+
 ### `turtle-ant scan`
 
-Runs registered defensive analyzers against an authorized local directory (and optional authorized staging/local URL), deduplicates findings deterministically, applies optional baseline suppressions, writes JSON/Markdown/`verification_candidates.json` outputs, and optionally enforces a CI severity gate.
+Runs registered defensive analyzers against an authorized local directory or remote Git repository URL (via a hardened shallow clone with hooks and symlinks disabled), deduplicates findings deterministically, applies optional baseline suppressions, writes JSON/Markdown/`verification_candidates.json` outputs, and optionally enforces a CI severity gate.
 
 | Flag | Default | Description |
 |---|---|---|
-| `--target` | `.` | Local directory path to inspect |
-| `--name` | *(basename of `--target`)* | Friendly display name for the scanned project |
+| `--target` | `.` | Local directory path (or pasted Git repository URL) to inspect |
+| `--repo` | *(empty)* | Remote Git repository URL (`https://...` or `git@...`) to shallow-clone into a temporary workspace and scan defensively |
+| `--branch` | *(default branch)* | Optional Git branch or tag to checkout when scanning a repository URL |
+| `--name` | *(basename / repo name)* | Friendly display name for the scanned project |
 | `--url` | *(empty)* | Optional authorized staging/local URL (`http://` or `https://`) for safe diagnostic checks |
 | `--allow-host` | *(empty)* | Comma-separated explicitly authorized non-local hostnames (required whenever `--url` is not `localhost`/`127.0.0.1`/`::1`) |
 | `--exclude` | *(empty)* | Comma-separated relative directories or glob patterns to skip (in addition to `.git`, `node_modules`, `vendor`, `dist`, `build`, `.next`, `.venv`, `__pycache__`, `target`) |
@@ -147,8 +183,15 @@ Runs registered defensive analyzers against an authorized local directory (and o
 | `--semgrep-rules` | `rules/semgrep` | Path to defensive Semgrep rules directory (used with `--enable-external`) |
 | `--gitleaks-config` | `rules/gitleaks/gitleaks.toml` | Path to Gitleaks config file (used with `--enable-external`) |
 | `--fail-on` | *(empty)* | Fail with exit code `3` if any **open** finding meets or exceeds severity: `CRITICAL`, `HIGH`, `MEDIUM`, `LOW`, or `INFO` |
+| `--no-color` | `false` | Disable ANSI colors in terminal output (also honors `NO_COLOR`) |
 
 **Examples:**
+
+```bat
+:: Scan a Git repository directly in cmd.exe
+turtle-ant https://github.com/owner/repo
+turtle-ant scan --repo https://github.com/owner/repo --branch main
+```
 
 ```powershell
 # Basic static scan of a repository

@@ -40,14 +40,18 @@ func (o *Orchestrator) Register(a Analyzer) {
 }
 
 type RunOptions struct {
-	TargetName      string
-	RootPath        string
-	BaseURL         string
-	AuthorizedHosts []string
-	ExcludedPaths   []string
-	BaselinePath    string
-	Mode            string
-	ScanID          string
+	TargetName        string
+	RootPath          string
+	RepoURL           string
+	GitBranch         string
+	GitCommit         string
+	BaseURL           string
+	AuthorizedHosts   []string
+	ExcludedPaths     []string
+	BaselinePath      string
+	Mode              string
+	ScanID            string
+	OnFilesDiscovered func(count int)
 }
 
 func (o *Orchestrator) Run(ctx context.Context, opts RunOptions) (model.Report, error) {
@@ -65,6 +69,9 @@ func (o *Orchestrator) Run(ctx context.Context, opts RunOptions) (model.Report, 
 	})
 	if err != nil {
 		return model.Report{}, err
+	}
+	if opts.OnFilesDiscovered != nil {
+		opts.OnFilesDiscovered(len(files))
 	}
 
 	baseline, err := scope.LoadBaseline(opts.BaselinePath)
@@ -106,8 +113,16 @@ func (o *Orchestrator) Run(ctx context.Context, opts RunOptions) (model.Report, 
 	}
 
 	authorized := []string{absRoot}
+	if opts.RepoURL != "" {
+		authorized = []string{opts.RepoURL}
+	}
 	if opts.BaseURL != "" {
 		authorized = append(authorized, opts.BaseURL)
+	}
+
+	reportRoot := absRoot
+	if opts.RepoURL != "" {
+		reportRoot = opts.RepoURL
 	}
 
 	return BuildReport(model.Report{
@@ -120,9 +135,11 @@ func (o *Orchestrator) Run(ctx context.Context, opts RunOptions) (model.Report, 
 		ScanID:      scanID,
 		GeneratedAt: time.Now().UTC().Format(time.RFC3339),
 		Target: model.TargetInfo{
-			Name:     targetName,
-			RootPath: absRoot,
-			BaseURL:  opts.BaseURL,
+			Name:      targetName,
+			RootPath:  reportRoot,
+			BaseURL:   opts.BaseURL,
+			GitCommit: opts.GitCommit,
+			GitBranch: opts.GitBranch,
 		},
 		Scope: model.ScopeInfo{
 			DefensiveOnly:     true,
